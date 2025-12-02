@@ -1,0 +1,480 @@
+import React, { useState, useEffect } from 'react';
+import { Heart, Zap, Shield, Sword, RefreshCw, Trophy, Skull, Star } from 'lucide-react';
+
+// --- Game Data & Assets ---
+
+const POKEMON_DATA = [
+  {
+    id: 'pikachu',
+    name: '皮卡丘 (Pikachu)',
+    color: 'text-yellow-500',
+    bgColor: 'bg-yellow-100',
+    borderColor: 'border-yellow-400',
+    type: 'Electric',
+    svg: (
+      <svg viewBox="0 0 100 100" className="w-full h-full drop-shadow-lg">
+        <path d="M20,70 Q10,60 20,40 Q15,10 35,20 Q50,5 65,20 Q85,10 80,40 Q90,60 80,70 Q80,90 50,90 Q20,90 20,70 Z" fill="#FACC15" />
+        <circle cx="35" cy="45" r="5" fill="black" />
+        <circle cx="65" cy="45" r="5" fill="black" />
+        <circle cx="25" cy="55" r="7" fill="#EF4444" opacity="0.8" />
+        <circle cx="75" cy="55" r="7" fill="#EF4444" opacity="0.8" />
+        <path d="M45,55 Q50,60 55,55" fill="none" stroke="black" strokeWidth="2" />
+        <path d="M80,40 L95,20 L85,50 L95,45 Z" fill="#FACC15" stroke="black" strokeWidth="1" />
+      </svg>
+    )
+  },
+  {
+    id: 'charmander',
+    name: '小火龙 (Charmander)',
+    color: 'text-orange-500',
+    bgColor: 'bg-orange-100',
+    borderColor: 'border-orange-400',
+    type: 'Fire',
+    svg: (
+      <svg viewBox="0 0 100 100" className="w-full h-full drop-shadow-lg">
+        <path d="M30,80 Q20,50 35,30 Q50,10 65,30 Q80,50 70,80 Q50,95 30,80 Z" fill="#FB923C" />
+        <circle cx="40" cy="45" r="4" fill="black" />
+        <circle cx="60" cy="45" r="4" fill="black" />
+        <path d="M45,55 Q50,50 55,55" fill="none" stroke="black" strokeWidth="2" />
+        <path d="M70,70 Q85,60 90,40 Q95,20 85,30 Q80,10 90,5" fill="none" stroke="#EF4444" strokeWidth="3" />
+        <circle cx="90" cy="5" r="5" fill="#EF4444" className="animate-pulse" />
+      </svg>
+    )
+  },
+  {
+    id: 'squirtle',
+    name: '杰尼龟 (Squirtle)',
+    color: 'text-blue-500',
+    bgColor: 'bg-blue-100',
+    borderColor: 'border-blue-400',
+    type: 'Water',
+    svg: (
+      <svg viewBox="0 0 100 100" className="w-full h-full drop-shadow-lg">
+        <circle cx="50" cy="50" r="35" fill="#60A5FA" />
+        <path d="M15,50 Q10,40 20,40 Q30,40 25,50 Z" fill="#60A5FA" />
+        <path d="M85,50 Q90,40 80,40 Q70,40 75,50 Z" fill="#60A5FA" />
+        <circle cx="40" cy="45" r="4" fill="black" />
+        <circle cx="60" cy="45" r="4" fill="black" />
+        <path d="M45,55 Q50,60 55,55" fill="none" stroke="black" strokeWidth="2" />
+        <path d="M25,65 Q50,90 75,65" fill="#92400E" opacity="0.6" stroke="white" strokeWidth="2" />
+      </svg>
+    )
+  },
+  {
+    id: 'bulbasaur',
+    name: '妙蛙种子 (Bulbasaur)',
+    color: 'text-green-500',
+    bgColor: 'bg-green-100',
+    borderColor: 'border-green-400',
+    type: 'Grass',
+    svg: (
+      <svg viewBox="0 0 100 100" className="w-full h-full drop-shadow-lg">
+        <path d="M25,75 Q20,40 35,35 Q50,25 65,35 Q80,40 75,75 Q50,90 25,75 Z" fill="#4ADE80" />
+        <path d="M35,35 Q50,5 65,35" fill="#166534" />
+        <circle cx="40" cy="50" r="4" fill="black" />
+        <circle cx="60" cy="50" r="4" fill="black" />
+        <path d="M45,60 Q50,65 55,60" fill="none" stroke="black" strokeWidth="2" />
+        <circle cx="30" cy="65" r="3" fill="#166534" opacity="0.5" />
+        <circle cx="70" cy="65" r="3" fill="#166534" opacity="0.5" />
+      </svg>
+    )
+  }
+];
+
+// Difficulty Levels Questions
+const QUESTIONS = {
+  1: [ // Words & Basic Vocabulary
+    { q: "What is the meaning of 'Apple'?", options: ["香蕉", "苹果", "橙子", "葡萄"], a: 1 },
+    { q: "Which word means 'Running'?", options: ["Walk", "Sleep", "Run", "Eat"], a: 2 },
+    { q: "What is the opposite of 'Hot'?", options: ["Cold", "Warm", "Big", "Small"], a: 0 },
+    { q: "Translate: 'School'", options: ["医院", "学校", "公园", "超市"], a: 1 },
+    { q: "Select the color: 'Red'", options: ["蓝色", "绿色", "黄色", "红色"], a: 3 },
+    { q: "Which animal says 'Meow'?", options: ["Dog", "Cat", "Cow", "Duck"], a: 1 },
+  ],
+  2: [ // Sentences & Grammar
+    { q: "She ___ to the store yesterday.", options: ["go", "gone", "went", "going"], a: 2 },
+    { q: "___ you like some coffee?", options: ["Do", "Would", "Are", "Is"], a: 1 },
+    { q: "They ___ playing soccer now.", options: ["is", "am", "are", "be"], a: 2 },
+    { q: "I have ___ apple.", options: ["a", "an", "the", "two"], a: 1 },
+    { q: "Translate: 'I am hungry.'", options: ["我渴了", "我累了", "我饿了", "我饱了"], a: 2 },
+    { q: "What is the past tense of 'Eat'?", options: ["Eated", "Ate", "Eaten", "Eating"], a: 1 },
+  ],
+  3: [ // Conversation & Context
+    { q: "A: 'How are you?' B: '___'", options: ["I'm fine, thanks.", "Yes, I am.", "It is a book.", "Good night."], a: 0 },
+    { q: "When you receive a gift, you say:", options: ["You're welcome.", "Thank you.", "I'm sorry.", "Excuse me."], a: 1 },
+    { q: "A: 'Can you help me?' B: '___'", options: ["No, I don't.", "Sure, what's up?", "I am swimming.", "Bye."], a: 1 },
+    { q: "Which phrase means 'Hold on'?", options: ["Run fast", "Wait a moment", "Pick it up", "Let go"], a: 1 },
+    { q: "If someone apologizes, you say:", options: ["That's okay.", "Thank you.", "Good luck.", "Congratulations."], a: 0 },
+    { q: "Context: In a restaurant. 'May I have the ___, please?'", options: ["bed", "menu", "shower", "ticket"], a: 1 },
+  ]
+};
+
+// --- Helper Functions ---
+const getRandomQuestion = (level) => {
+  const bank = QUESTIONS[level];
+  return bank[Math.floor(Math.random() * bank.length)];
+};
+
+const calculateDamage = () => Math.floor(Math.random() * 31) + 20; // 20 - 50
+
+// --- Main Component ---
+
+export default function PokemonEnglishBattle() {
+  const [gameState, setGameState] = useState('menu'); // menu, battle, levelup, gameover, victory
+  const [level, setLevel] = useState(1);
+  const [playerPokemon, setPlayerPokemon] = useState(null);
+  const [opponentPokemon, setOpponentPokemon] = useState(null);
+  const [playerHP, setPlayerHP] = useState(100);
+  const [opponentHP, setOpponentHP] = useState(100);
+  const [currentQuestion, setCurrentQuestion] = useState(null);
+  const [battleLog, setBattleLog] = useState("准备战斗！(Ready to battle!)");
+  const [animationState, setAnimationState] = useState(''); // 'player-attack', 'opponent-attack', 'player-hit', 'opponent-hit'
+  const [feedback, setFeedback] = useState(null); // 'correct', 'wrong'
+
+  // Initialize Level
+  const startLevel = (lvl) => {
+    // Pick random opponent different from player if possible, else random
+    let availOpponents = POKEMON_DATA.filter(p => p.id !== playerPokemon?.id);
+    if (availOpponents.length === 0) availOpponents = POKEMON_DATA; // fallback
+    const randomOpp = availOpponents[Math.floor(Math.random() * availOpponents.length)];
+    
+    setOpponentPokemon(randomOpp);
+    setPlayerHP(100);
+    setOpponentHP(100);
+    setLevel(lvl);
+    setCurrentQuestion(getRandomQuestion(lvl));
+    setBattleLog(`第 ${lvl} 关开始！对手是 ${randomOpp.name.split(' ')[0]}!`);
+    setGameState('battle');
+    setFeedback(null);
+  };
+
+  // Start Game from Menu
+  const startGame = (pokemon) => {
+    setPlayerPokemon(pokemon);
+    // Use timeout to let state set before starting level logic if needed, 
+    // but here we can just call startLevel logic immediately in a wrapper or effect.
+    // However, since playerPokemon is needed for exclusion logic, we'll set it then trigger level 1.
+    // For simplicity, we'll do it in render logic or useEffect, but here manually passing is safer.
+    
+    // Manual setup for Level 1
+    let availOpponents = POKEMON_DATA.filter(p => p.id !== pokemon.id);
+    const randomOpp = availOpponents[Math.floor(Math.random() * availOpponents.length)];
+    setOpponentPokemon(randomOpp);
+    setPlayerHP(100);
+    setOpponentHP(100);
+    setLevel(1);
+    setCurrentQuestion(getRandomQuestion(1));
+    setBattleLog(`第一关！打败 ${randomOpp.name.split(' ')[0]} 来晋级！`);
+    setGameState('battle');
+    setFeedback(null);
+  };
+
+  const handleAnswer = (selectedIndex) => {
+    if (animationState) return; // Prevent clicks during animation
+
+    const isCorrect = selectedIndex === currentQuestion.a;
+
+    if (isCorrect) {
+      // Player Attacks
+      setFeedback('correct');
+      setBattleLog("回答正确！(Correct!) 发动攻击！");
+      setAnimationState('player-attack');
+      
+      setTimeout(() => {
+        const dmg = calculateDamage();
+        setOpponentHP(prev => Math.max(0, prev - dmg));
+        setBattleLog(`你的 ${playerPokemon.name.split(' ')[0]} 造成了 ${dmg} 点伤害！`);
+        setAnimationState('opponent-hit');
+        
+        // Turn cleanup
+        setTimeout(() => {
+          checkWinCondition(true, dmg);
+        }, 600);
+      }, 500);
+
+    } else {
+      // Opponent Attacks
+      setFeedback('wrong');
+      setBattleLog(`回答错误 (Wrong)! 正确答案是: ${currentQuestion.options[currentQuestion.a]}`);
+      
+      setTimeout(() => {
+        setAnimationState('opponent-attack');
+        setTimeout(() => {
+          const dmg = calculateDamage();
+          setPlayerHP(prev => Math.max(0, prev - dmg));
+          setBattleLog(`对手造成了 ${dmg} 点伤害！`);
+          setAnimationState('player-hit');
+          
+          // Turn cleanup
+          setTimeout(() => {
+             checkWinCondition(false, dmg);
+          }, 600);
+        }, 500);
+      }, 1500); // Longer delay to read the correct answer
+    }
+  };
+
+  const checkWinCondition = (playerAttacked, lastDmg) => {
+    setAnimationState('');
+    setFeedback(null);
+
+    // We need to check the HP state *after* the update. 
+    // Since state updates are async, we can check the calculated values or use Refs.
+    // But for this simple flow, checking the logic based on the action taken is sufficient.
+    
+    // Note: State might not be updated yet inside this closure immediately if we just set it.
+    // So we use functional updates or passed logic.
+    // Actually, checking values in the next render cycle is React standard, 
+    // but here we need to decide NEXT STEP immediately.
+    
+    if (playerAttacked) {
+      // Player just attacked opponent.
+      setOpponentHP(prev => {
+        if (prev <= 0) {
+          // Win Level
+          if (level === 3) {
+            setGameState('victory');
+          } else {
+            setGameState('levelup');
+          }
+          return 0;
+        }
+        // Next Question
+        setCurrentQuestion(getRandomQuestion(level));
+        return prev;
+      });
+    } else {
+      // Opponent just attacked player.
+      setPlayerHP(prev => {
+        if (prev <= 0) {
+          setGameState('gameover');
+          return 0;
+        }
+        // Next Question
+        setCurrentQuestion(getRandomQuestion(level));
+        return prev;
+      });
+    }
+  };
+
+  const nextLevel = () => {
+    startLevel(level + 1);
+  };
+
+  const restartGame = () => {
+    setGameState('menu');
+    setLevel(1);
+    setPlayerPokemon(null);
+  };
+
+  // --- Render Components ---
+
+  // Health Bar Component
+  const HealthBar = ({ current, max, name, isPlayer }) => {
+    const percentage = (current / max) * 100;
+    let barColor = 'bg-green-500';
+    if (percentage < 50) barColor = 'bg-yellow-500';
+    if (percentage < 20) barColor = 'bg-red-500';
+
+    return (
+      <div className={`w-full max-w-xs ${isPlayer ? 'self-end' : 'self-start'} mb-4`}>
+        <div className="flex justify-between text-sm font-bold text-gray-700 mb-1">
+          <span>{name}</span>
+          <span>{current}/{max} HP</span>
+        </div>
+        <div className="w-full bg-gray-300 rounded-full h-4 border-2 border-gray-400 overflow-hidden">
+          <div 
+            className={`h-full transition-all duration-500 ease-out ${barColor}`} 
+            style={{ width: `${percentage}%` }}
+          ></div>
+        </div>
+      </div>
+    );
+  };
+
+  // Main Menu
+  if (gameState === 'menu') {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-indigo-500 to-purple-600 flex flex-col items-center justify-center p-4">
+        <div className="bg-white rounded-2xl shadow-2xl p-8 max-w-2xl w-full text-center">
+          <h1 className="text-4xl font-extrabold text-gray-800 mb-2">宝可梦英语大乱斗</h1>
+          <h2 className="text-xl text-gray-600 mb-8">Pokemon English Battle</h2>
+          <p className="mb-6 text-gray-700">Choose your partner to start learning! <br/> (选择你的伙伴开始学习！)</p>
+          
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            {POKEMON_DATA.map((poke) => (
+              <button
+                key={poke.id}
+                onClick={() => startGame(poke)}
+                className={`flex flex-col items-center p-4 rounded-xl border-2 transition-transform hover:scale-105 ${poke.bgColor} ${poke.borderColor} hover:shadow-lg`}
+              >
+                <div className="w-20 h-20 mb-2">{poke.svg}</div>
+                <span className={`font-bold ${poke.color}`}>{poke.name.split(' ')[0]}</span>
+              </button>
+            ))}
+          </div>
+          
+          <div className="mt-8 text-sm text-gray-500">
+            <p>Rules: Answer English questions to attack.</p>
+            <p>规则: 回答英语问题来攻击对手。</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Battle Screen
+  if (gameState === 'battle') {
+    return (
+      <div className="min-h-screen bg-slate-100 flex flex-col items-center justify-center p-2 md:p-4 font-sans">
+        
+        {/* Battle Arena */}
+        <div className="w-full max-w-3xl bg-white rounded-2xl shadow-xl overflow-hidden border-4 border-gray-200 relative">
+          
+          {/* Top Bar: Level Info */}
+          <div className="bg-gray-800 text-white p-2 flex justify-between items-center px-4">
+            <div className="flex items-center gap-2">
+              <span className="bg-yellow-500 text-black font-bold px-2 rounded text-xs">LEVEL {level}</span>
+              <span className="text-sm opacity-80">{level === 1 ? 'Words' : level === 2 ? 'Sentences' : 'Conversation'}</span>
+            </div>
+            <div className="text-xs">Battle Mode</div>
+          </div>
+
+          {/* Scene */}
+          <div className="h-64 md:h-80 bg-gradient-to-b from-blue-300 to-green-200 relative p-6 flex flex-col justify-between">
+            
+            {/* Opponent Area */}
+            <div className="flex flex-col items-end relative">
+              <HealthBar current={opponentHP} max={100} name={opponentPokemon.name.split(' ')[0]} isPlayer={false} />
+              <div className={`w-32 h-32 md:w-40 md:h-40 transition-transform duration-200 
+                ${animationState === 'opponent-attack' ? '-translate-x-10 translate-y-10 scale-110' : ''}
+                ${animationState === 'opponent-hit' ? 'opacity-50 translate-x-4 grayscale' : ''}
+              `}>
+                {opponentPokemon.svg}
+              </div>
+            </div>
+
+            {/* Player Area */}
+            <div className="flex flex-col items-start relative mt-[-20px]">
+              <div className={`w-32 h-32 md:w-40 md:h-40 transition-transform duration-200 
+                ${animationState === 'player-attack' ? 'translate-x-10 -translate-y-10 scale-110' : ''}
+                ${animationState === 'player-hit' ? 'opacity-50 -translate-x-4 grayscale' : ''}
+              `}>
+                {playerPokemon.svg}
+              </div>
+              <HealthBar current={playerHP} max={100} name={playerPokemon.name.split(' ')[0]} isPlayer={true} />
+            </div>
+
+            {/* Damage/Effect Overlays */}
+            {animationState.includes('hit') && (
+               <div className="absolute inset-0 flex items-center justify-center z-10 pointer-events-none">
+                 <div className="text-6xl font-black text-red-600 animate-ping">BANG!</div>
+               </div>
+            )}
+          </div>
+
+          {/* Battle Log */}
+          <div className="bg-gray-900 text-white p-3 text-sm md:text-base border-t-4 border-gray-700 h-16 flex items-center justify-center text-center">
+            {battleLog}
+          </div>
+
+          {/* Question Area */}
+          <div className="p-6 bg-gray-50">
+            {currentQuestion && (
+              <div className="space-y-4">
+                <div className="flex items-center gap-2 mb-2">
+                   <div className="bg-blue-600 text-white p-1 rounded"><Zap size={16}/></div>
+                   <h3 className="text-lg font-bold text-gray-800">Q: {currentQuestion.q}</h3>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {currentQuestion.options.map((option, idx) => (
+                    <button
+                      key={idx}
+                      onClick={() => handleAnswer(idx)}
+                      disabled={animationState !== ''}
+                      className={`
+                        py-3 px-4 rounded-lg font-medium border-2 text-left transition-all relative
+                        ${feedback === 'correct' && idx === currentQuestion.a ? 'bg-green-100 border-green-500 text-green-700' : ''}
+                        ${feedback === 'wrong' && idx === currentQuestion.a ? 'bg-green-100 border-green-500 text-green-700' : ''} 
+                        ${feedback === 'wrong' && idx !== currentQuestion.a ? 'opacity-50' : ''}
+                        ${!feedback ? 'bg-white border-gray-300 hover:bg-blue-50 hover:border-blue-400 hover:shadow-md' : ''}
+                      `}
+                    >
+                      <span className="font-bold mr-2 text-gray-400">{['A','B','C','D'][idx]}.</span>
+                      {option}
+                      {feedback === 'correct' && idx === currentQuestion.a && <Star className="absolute right-3 top-3 text-yellow-500" size={20} fill="currentColor"/>}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Victory Screen
+  if (gameState === 'victory') {
+    return (
+      <div className="min-h-screen bg-yellow-400 flex flex-col items-center justify-center p-4">
+        <div className="bg-white rounded-3xl p-10 text-center shadow-2xl max-w-lg animate-bounce-slow">
+          <Trophy className="w-24 h-24 text-yellow-500 mx-auto mb-4" />
+          <h1 className="text-4xl font-extrabold text-gray-800 mb-2">Victory!</h1>
+          <h2 className="text-2xl text-gray-600 mb-6">恭喜通关！</h2>
+          <p className="text-gray-500 mb-8">You are a Pokemon Master and an English Master!</p>
+          <div className="w-32 h-32 mx-auto mb-6">{playerPokemon?.svg}</div>
+          <button 
+            onClick={restartGame}
+            className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-full shadow-lg transition-transform hover:scale-110 flex items-center gap-2 mx-auto"
+          >
+            <RefreshCw size={20} /> Play Again
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // Level Up Screen
+  if (gameState === 'levelup') {
+    return (
+      <div className="min-h-screen bg-green-500 flex flex-col items-center justify-center p-4">
+        <div className="bg-white rounded-2xl p-8 text-center shadow-2xl max-w-md">
+          <Shield className="w-20 h-20 text-green-500 mx-auto mb-4" />
+          <h1 className="text-3xl font-bold text-gray-800 mb-2">Level Complete!</h1>
+          <p className="text-gray-600 mb-6">对手已被击败。准备好迎接下一个挑战了吗？</p>
+          <p className="text-sm bg-gray-100 p-2 rounded mb-6 text-gray-500">HP has been restored. (血量已恢复)</p>
+          <button 
+            onClick={nextLevel}
+            className="bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-8 rounded-full shadow-lg transition-transform hover:scale-105 flex items-center gap-2 mx-auto"
+          >
+            <Sword size={20} /> Next Level
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // Game Over Screen
+  if (gameState === 'gameover') {
+    return (
+      <div className="min-h-screen bg-gray-800 flex flex-col items-center justify-center p-4">
+        <div className="bg-white rounded-2xl p-8 text-center shadow-2xl max-w-md border-4 border-red-500">
+          <Skull className="w-20 h-20 text-gray-800 mx-auto mb-4" />
+          <h1 className="text-3xl font-bold text-gray-800 mb-2">Game Over</h1>
+          <p className="text-red-500 mb-6 font-bold">You fainted! (你晕倒了!)</p>
+          <p className="text-gray-500 mb-8">Don't give up. Study a bit and try again!</p>
+          <button 
+            onClick={restartGame}
+            className="bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-8 rounded-full shadow-lg transition-transform hover:scale-105 flex items-center gap-2 mx-auto"
+          >
+            <RefreshCw size={20} /> Try Again
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return null;
+}
